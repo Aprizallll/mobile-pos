@@ -1,0 +1,7 @@
+.DS_Store
+node_modules/
+.expo/
+dist/
+*.tsbuildinfo
+mobile/android/
+mobile/ios/

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172d28">
+  <title>Toko Harian · Kasir</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">TH</span>
+        <span>Toko Harian</span>
+      </div>
+      <nav aria-label="Menu utama">
+        <button type="button" class="nav-button" data-page="checkout" aria-current="page"><span aria-hidden="true">▦</span> Kasir</button>
+        <button type="button" class="nav-button" data-page="sales"><span aria-hidden="true">▤</span> Penjualan</button>
+        <button type="button" class="nav-button" data-page="debts"><span aria-hidden="true">◎</span> Utang</button>
+        <button type="button" class="nav-button" data-page="products"><span aria-hidden="true">◇</span> Produk</button>
+      </nav>
+    </aside>
+
+    <main class="workspace">
+      <header class="page-header">
+        <div>
+          <h1 id="page-title">Kasir</h1>
+          <p id="page-description">Cari atau pindai produk untuk memulai penjualan.</p>
+        </div>
+        <span class="demo-label"><span></span> Mode demo</span>
+      </header>
+      <p id="storage-warning" class="warning" hidden>Penyimpanan browser tidak tersedia. Perubahan akan hilang saat halaman ditutup.</p>
+      <section id="checkout" class="page">
+        <div class="checkout-layout">
+          <section class="catalog" aria-label="Katalog kasir">
+            <div class="lookup">
+              <label class="search-control">
+                <span aria-hidden="true">⌕</span>
+                <input id="product-search" type="search" autocomplete="off" placeholder="Cari nama atau barcode" aria-label="Cari nama atau barcode">
+              </label>
+              <button id="open-scan" class="button secondary" type="button"><span class="barcode-icon" aria-hidden="true"></span> Pindai</button>
+            </div>
+            <div class="categories" id="categories" aria-label="Kategori produk"></div>
+            <div class="catalog-heading">
+              <h2>Pilih produk</h2>
+              <span id="product-count"></span>
+            </div>
+            <div id="product-grid" class="product-grid"></div>
+          </section>
+          <section id="cart" class="cart" aria-labelledby="cart-title">
+            <div class="cart-heading">
+              <div>
+                <h2 id="cart-title" tabindex="-1">Keranjang</h2>
+                <p id="cart-count">0 barang</p>
+              </div>
+              <button id="clear-cart" class="text-button" type="button">Kosongkan</button>
+            </div>
+            <div id="cart-items" class="cart-items"></div>
+            <div class="cart-footer">
+              <div class="total"><span>Total belanja</span><strong id="cart-total">Rp0</strong></div>
+              <button id="open-payment" type="button" class="button primary full">Lanjut bayar <span aria-hidden="true">→</span></button>
+            </div>
+          </section>
+        </div>
+        <button id="cart-jump" class="button primary cart-jump" type="button" hidden></button>
+      </section>
+      <section id="sales" class="page" aria-label="Riwayat penjualan" hidden></section>
+      <section id="debts" class="page" aria-label="Catatan utang" hidden></section>
+      <section id="products" class="page" aria-label="Daftar produk" hidden>
+        <div class="list-toolbar"><button id="add-product" type="button" class="button primary">+ Tambah produk</button></div>
+        <div id="product-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="scan-dialog" aria-labelledby="scan-title">
+    <form id="scan-form">
+      <div class="dialog-heading"><h2 id="scan-title">Pindai barcode</h2><button type="button" class="close-button" data-close aria-label="Tutup">×</button></div>
+      <p class="muted">Gunakan pemindai yang berfungsi seperti keyboard, atau ketik nomor barcode. Tekan Enter untuk menambahkan produk.</p>
+      <label>Barcode<input name="barcode" inputmode="numeric" autocomplete="off" required autofocus placeholder="8990000000018"></label>
+      <p id="scan-error" class="form-error" role="alert"></p>
+      <button class="button primary full" type="submit">Tambah ke keranjang</button>
+    </form>
+  </dialog>
+
+  <dialog id="payment-dialog" aria-labelledby="payment-title">
+    <form id="payment-form">
+      <div class="dialog-heading"><h2 id="payment-title">Simpan penjualan</h2><button type="button" class="close-button" data-close aria-label="Tutup">×</button></div>
+      <div class="total payment-total"><span>Total belanja</span><strong id="payment-total"></strong></div>
+      <fieldset>
+        <legend>Cara bayar</legend>
+        <div class="payment-options">
+          <label><input type="radio" name="payment" value="cash" checked> Tunai</label>
+          <label><input type="radio" name="payment" value="debt"> Catat utang</label>
+        </div>
+      </fieldset>
+      <label id="customer-field" hidden>Nama pelanggan<input name="customer" maxlength="80" autocomplete="off" disabled></label>
+      <button class="button primary full" type="submit">Simpan penjualan</button>
+    </form>
+  </dialog>
+
+  <dialog id="product-dialog" aria-labelledby="product-form-title">
+    <form id="product-form">
+      <div class="dialog-heading"><h2 id="product-form-title">Tambah produk</h2><button type="button" class="close-button" data-close aria-label="Tutup">×</button></div>
+      <label>Nama produk<input name="productName" required maxlength="80" autofocus></label>
+      <label>Kategori<select name="category" required></select></label>
+      <label>Harga jual (Rp)<input name="price" type="number" min="1" max="999999999" step="1" required></label>
+      <label>Barcode (opsional)<input name="barcode" inputmode="numeric" pattern="[0-9]+" maxlength="32"></label>
+      <p id="product-error" class="form-error" role="alert"></p>
+      <button class="button primary full" type="submit">Simpan produk</button>
+    </form>
+  </dialog>
+
+  <dialog id="repayment-dialog" aria-labelledby="repayment-title">
+    <form id="repayment-form">
+      <div class="dialog-heading"><h2 id="repayment-title">Tandai lunas</h2><button type="button" class="close-button" data-close aria-label="Tutup">×</button></div>
+      <p id="repayment-description"></p>
+      <button class="button primary full" type="submit">Konfirmasi sudah dibayar</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

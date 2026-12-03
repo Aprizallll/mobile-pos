@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Toko Deri",
+    "slug": "toko-deri",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "platforms": ["android", "ios"],
+    "android": {
+      "package": "id.tokoderi.pos",
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+    },
+    "ios": { "bundleIdentifier": "id.tokoderi.pos", "supportsTablet": true },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Gunakan kamera untuk memindai barcode produk.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "expo-sqlite"
+    ]
+  }
+}
