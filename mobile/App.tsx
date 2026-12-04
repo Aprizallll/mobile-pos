@@ -49,6 +49,7 @@ import {
   surface,
   Tap,
 } from './src/ui/kit';
+import { Logo, TabIcon } from './src/ui/icons';
 import { animateLayout, reduceMotion, useEntrance, usePresence } from './src/ui/motion';
 
 type Tab = 'Kasir' | 'Produk' | 'Penjualan' | 'Utang' | 'Laporan';
@@ -268,20 +269,10 @@ function Store({ db }: { db: SQLiteDatabase }) {
         );
     }
   }
-  const titles: Record<Route['page'], string> = {
-    home: tab,
-    scan: 'Pindai',
-    cart: 'Keranjang',
-    backup: 'Cadangan',
-    edit: 'Produk',
-    price: 'Harga',
-    receipt: 'Transaksi',
-  };
   return (
     <SafeAreaView style={s.page} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar barStyle="dark-content" />
       <Header
-        context={titles[route.page]}
         back={route.page !== 'home' ? goHome : undefined}
         disabled={saving}
         cartCount={qty}
@@ -323,13 +314,11 @@ function Screen({ children }: { children: ReactNode }) {
 }
 
 function Header({
-  context,
   back,
   disabled,
   cartCount,
   openCart,
 }: {
-  context: string;
   back?: () => void;
   disabled: boolean;
   cartCount: number;
@@ -350,7 +339,7 @@ function Header({
       ]}
     >
       <View style={[s.row, { flex: 1 }]}>
-        {back ? (
+        {back && (
           <Tap
             accessibilityRole="button"
             accessibilityLabel="Kembali"
@@ -371,32 +360,8 @@ function Header({
           >
             <Text style={{ fontSize: 22, color: ink, marginTop: -3 }}>‹</Text>
           </Tap>
-        ) : (
-          <View
-            accessible={false}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              backgroundColor: green,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ color: accent, fontWeight: '900', fontSize: 15, letterSpacing: -0.5 }}>
-              TD
-            </Text>
-          </View>
         )}
-        <View style={{ flex: 1 }}>
-          <Text
-            accessibilityRole="header"
-            style={{ color: ink, fontSize: 18, fontWeight: '800', letterSpacing: -0.4 }}
-          >
-            {brand}
-          </Text>
-          <Text style={[s.muted, { fontSize: 12, lineHeight: 15 }]}>{context}</Text>
-        </View>
+        <Logo />
       </View>
       {openCart && (
         <Tap
@@ -500,23 +465,13 @@ function TabBar({
             style={{ flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center' }}
           >
             <View>
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                style={{
-                  fontSize: 12,
-                  fontWeight: selected ? '800' : '600',
-                  color: selected ? 'white' : muted,
-                }}
-              >
-                {t}
-              </Text>
+              <TabIcon name={t} color={selected ? 'white' : muted} />
               {badge > 0 && (
                 <View
                   style={{
                     position: 'absolute',
-                    top: -12,
-                    right: -14,
+                    top: -9,
+                    right: -13,
                     minWidth: 18,
                     height: 18,
                     paddingHorizontal: 4,
