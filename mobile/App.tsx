@@ -30,6 +30,7 @@ import { Catalog, Editor, PriceCard } from './src/screens/Catalog';
 import { Scanner } from './src/screens/Scanner';
 import { Basket, Receipt, Records } from './src/screens/Sales';
 import { Backups } from './src/screens/Backups';
+import { Dashboard } from './src/screens/Dashboard';
 import {
   accent,
   amber,
@@ -50,14 +51,14 @@ import {
 } from './src/ui/kit';
 import { animateLayout, reduceMotion, useEntrance, usePresence } from './src/ui/motion';
 
-type Tab = 'Kasir' | 'Produk' | 'Penjualan' | 'Utang';
+type Tab = 'Kasir' | 'Produk' | 'Penjualan' | 'Utang' | 'Laporan';
 type Route =
   | { page: 'home' | 'scan' | 'cart' | 'backup' }
   | { page: 'edit'; product?: Product; code?: string }
   | { page: 'price'; id: number }
   | { page: 'receipt'; id: number };
 const home: Route = { page: 'home' };
-const tabs: Tab[] = ['Kasir', 'Produk', 'Penjualan', 'Utang'];
+const tabs: Tab[] = ['Kasir', 'Produk', 'Penjualan', 'Utang', 'Laporan'];
 type Notice = { text: string; undo?: () => void };
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Coba lagi.');
 function Store({ db }: { db: SQLiteDatabase }) {
@@ -236,6 +237,8 @@ function Store({ db }: { db: SQLiteDatabase }) {
         );
       }
       case 'home':
+        if (tab === 'Laporan')
+          return <Dashboard db={db} revision={revision} openRegister={() => setTab('Kasir')} />;
         if (tab === 'Utang' || tab === 'Penjualan')
           return (
             <Records
@@ -496,10 +499,12 @@ function TabBar({
             onPress={() => setTab(t)}
             style={{ flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center' }}
           >
-            <View style={[s.row, { gap: 5 }]}>
+            <View>
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
                 style={{
-                  fontSize: 13,
+                  fontSize: 12,
                   fontWeight: selected ? '800' : '600',
                   color: selected ? 'white' : muted,
                 }}
@@ -509,6 +514,9 @@ function TabBar({
               {badge > 0 && (
                 <View
                   style={{
+                    position: 'absolute',
+                    top: -12,
+                    right: -14,
                     minWidth: 18,
                     height: 18,
                     paddingHorizontal: 4,
