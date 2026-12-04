@@ -1,6 +1,6 @@
 # First checkout on a real phone
 
-Open this guide on the Mac and scan the image below from Toko Harian. Use a fresh test installation and fictional customer names. The EAN-13 value is **5901234123457**.
+Open this guide on the Mac and scan the image below from Toko Deri. Use a fresh test installation and fictional customer names. The EAN-13 value is **5901234123457**.
 
 ![Sample EAN-13 barcode 5901234123457](fixtures/ean13-5901234123457.png)
 

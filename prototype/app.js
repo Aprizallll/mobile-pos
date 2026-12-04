@@ -89,7 +89,7 @@ function switchPage(page) {
   const [title, description] = pages[page];
   element("page-title").textContent = title;
   element("page-description").textContent = description;
-  document.title = `Toko Harian · ${title}`;
+  document.title = `Toko Deri · ${title}`;
   window.scrollTo(0, 0);
 }
 

@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 import * as Picker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { exportBackup, restoreBackup } from '../data/backup';
 import type { Database } from '../data/shop';
-import { Button, Page, s } from '../ui/kit';
+import { Button, Enter, Page, Pill, s } from '../ui/kit';
 
 export function Backups({
   db,
@@ -33,7 +33,7 @@ export function Backups({
   }
   async function backup() {
     if (!(await Sharing.isAvailableAsync())) throw Error('Menu berbagi tidak tersedia.');
-    const file = new File(Paths.cache, 'toko-harian-' + Date.now() + '.json');
+    const file = new File(Paths.cache, 'toko-deri-' + Date.now() + '.json');
     // The receiving app may read the temporary file after the share sheet closes.
     file.create();
     file.write(exportBackup(db));
@@ -52,22 +52,41 @@ export function Backups({
   }
   return (
     <Page>
-      <Text style={s.title}>Cadangan toko</Text>
-      <Text style={s.body}>
-        Simpan salinan katalog, keranjang, penjualan, dan utang pelanggan ke tempat pribadi di luar
-        HP ini.
-      </Text>
-      <Button disabled={busy} label="Ekspor cadangan" onPress={() => void run(backup)} />
-      <Text style={s.muted}>
-        Pulihkan file cadangan ke instalasi dengan katalog dan riwayat kosong. File memuat nama
-        pelanggan dan jumlah utang.
-      </Text>
-      <Button
-        secondary
-        disabled={busy || !empty}
-        label="Pulihkan dari file"
-        onPress={() => void run(restore)}
-      />
+      <View>
+        <Text style={s.eyebrow}>Keamanan data</Text>
+        <Text style={s.title}>Cadangan toko</Text>
+      </View>
+      <Enter style={s.card}>
+        <Text style={s.heading}>Ekspor cadangan</Text>
+        <Text style={s.muted}>
+          Simpan salinan katalog, keranjang, penjualan, dan utang pelanggan ke tempat pribadi di
+          luar HP ini.
+        </Text>
+        <Button
+          large
+          label="Ekspor cadangan"
+          busyLabel={busy ? 'Menyiapkan file…' : undefined}
+          onPress={() => void run(backup)}
+        />
+      </Enter>
+      <Enter delay={70} style={s.card}>
+        <View style={s.between}>
+          <Text style={s.heading}>Pulihkan dari file</Text>
+          {!empty && <Pill label="Hanya untuk HP baru" tone="warn" />}
+        </View>
+        <Text style={s.muted}>
+          {empty
+            ? 'Pilih file cadangan JSON untuk memuat katalog, transaksi, dan keranjang.'
+            : 'Pemulihan hanya bisa dilakukan di instalasi dengan katalog dan riwayat kosong, agar data yang ada tidak tertimpa.'}{' '}
+          File memuat nama pelanggan dan jumlah utang.
+        </Text>
+        <Button
+          secondary
+          disabled={busy || !empty}
+          label="Pulihkan dari file"
+          onPress={() => void run(restore)}
+        />
+      </Enter>
     </Page>
   );
 }

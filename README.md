@@ -1,4 +1,4 @@
-# Toko Harian
+# Toko Deri
 
 A single-phone POS for a small Indonesian shop. A cashier can scan a package to check the shop’s selling price, add it to a basket, and record a cash sale or a customer debt. The catalog, open basket, receipts, and repayments live in SQLite on the phone.
 
@@ -13,12 +13,12 @@ npx expo install --check
 npm start
 ```
 
-1. Open Expo Go and scan the **development QR code** printed by Expo. This opens Toko Harian.
-2. Inside Toko Harian, tap **Kasir → Pindai produk** and allow camera access. Scan a package or the [sample retail barcode](docs/fixtures/ean13-5901234123457.png) displayed on another screen.
+1. Open Expo Go and scan the **development QR code** printed by Expo. This opens Toko Deri.
+2. Inside Toko Deri, tap **Kasir → Pindai produk** and allow camera access. Scan a package or the [sample retail barcode](docs/fixtures/ean13-5901234123457.png) displayed on another screen.
 3. On first scan, enter the name and the shop’s selling price. Tap **Simpan produk**. The price appears and the basket stays empty.
 4. Scan the same package again to retrieve the price. Tap **Tambah ke keranjang** when the customer wants to buy it. Open **Keranjang**, choose **Tunai** or **Catat utang**, and save the sale.
 
-The catalog starts empty. For loose eggs or another unpackaged item, use **Produk → Tambah produk** and leave the barcode empty. If the camera is unavailable, **Ketik barcode** accepts the printed digits or a keyboard-mode scanner followed by Enter.
+The catalog starts empty. For loose eggs or another unpackaged item, use **Produk → Tambah produk** and leave the barcode empty. If the camera is unavailable, switch the scanner to **Ketik nomor**; it accepts the printed digits or a keyboard-mode scanner followed by Enter.
 
 If Expo reports a dependency version mismatch after installation, run `npx expo install --fix`, then repeat the check. For a standalone Android app that launches without the development computer, see [Android installation](docs/android.md).
 
@@ -26,11 +26,11 @@ If Expo reports a dependency version mismatch after installation, run `npx expo 
 
 | Task | Where to go |
 | --- | --- |
-| Add or replace a product photo | Scan a registered product in **Kasir → Tambahkan foto produk** (or **Edit produk dan foto**). Under **Foto produk**, take a picture or choose a JPG/PNG file up to 3 MB. Tap **Simpan produk**. The photo appears in the catalog, price lookup, and basket. **Hapus foto** removes it when you save. |
+| Add or replace a product photo | Scan a registered product in **Kasir**, then tap **Tambah foto** (or **Edit produk**). Under **Foto produk**, take a picture or choose a JPG/PNG file up to 3 MB. Tap **Simpan produk**. The photo appears in the catalog, price lookup, and basket. **Hapus foto** removes it when you save. |
 | Update a price | **Produk → Edit** or **Produk → Pindai**. The new price applies to open baskets. Completed receipts keep the original name and price. |
-| Change quantity | In **Keranjang**, use **+** or **−**. Reducing a quantity to zero removes the product. |
-| Review a sale | **Penjualan → Lihat transaksi** shows line items, quantities, payment method, and total. |
-| Record a repayment | **Utang → Belum lunas → Lihat transaksi → Tandai lunas**. Confirm full payment. The receipt moves to **Lunas**. |
+| Change quantity | In **Keranjang**, use **+** or **−**. At quantity 1 the **−** becomes **×** and removes the product; tap **Batalkan** on the notice to undo. |
+| Review a sale | Tap a sale in **Penjualan** to see line items, quantities, payment method, and total. |
+| Record a repayment | **Utang → Belum lunas**, tap the sale, then **Tandai lunas**. Confirm full payment. The receipt moves to **Lunas**. |
 | Back up | **Produk → Cadangan → Ekspor cadangan**. Choose a private destination outside the phone, such as your Mac. |
 | Restore | On a fresh installation, open **Produk → Cadangan → Pulihkan dari file** and choose the exported JSON. Data includes the open basket, receipts, and debt status. |
 

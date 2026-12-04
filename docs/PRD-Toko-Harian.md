@@ -1,4 +1,4 @@
-# Product Requirement Document — Toko Harian Mobile POS
+# Product Requirement Document — Toko Deri Mobile POS
 
 | Item | Detail |
 | --- | --- |
@@ -187,4 +187,4 @@ The owner column identifies who can verify each item. Ongoing shop duties still 
 | Implementation and setup | The mobile app is the source for shipped behavior in this specification. The browser prototype uses separate demo data. See the [project overview](../README.md) and [Android setup](android.md). |
 | Verification as of 2026-12-03 | All 10 SQLite tests passed and the TypeScript check passed. Simulated screen flows are documented. Optical scanning, native permission prompts, file sharing and standalone installation still require a [physical-device check](device-check.md). |
 | Design references | [Mobile design](https://www.figma.com/design/3NHXgtDPmlSp0YjcE5xLCl/Toko-Harian---Mobile-POS?node-id=1-2) · [Tablet landscape design](https://www.figma.com/design/3NHXgtDPmlSp0YjcE5xLCl/Toko-Harian---Mobile-POS?node-id=1-328) |
-| Display name | The app header and project documentation say **Toko Harian**. Expo's configured display name is **Toko Deri**. Confirm the intended launcher name before distributing the APK. |
+| Display name | **Toko Deri** in the app header, launcher name and project documentation (renamed from the working name Toko Harian on 2026-12-04). Internal identifiers — the SQLite file `toko-harian.db` and backup formats `toko-harian-1`/`-2` — keep the old name so existing data and backups still open. |
