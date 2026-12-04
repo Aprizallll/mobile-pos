@@ -110,9 +110,14 @@ export function PhotoField({
             <Button secondary label="Pilih file" disabled={busy} onPress={() => void run(choose)} />
           </View>
           {hasPhoto ? (
-            <Button secondary label="Hapus foto" disabled={busy} onPress={() => change(null)} />
+            <Button
+              variant="danger"
+              label="Hapus foto"
+              disabled={busy}
+              onPress={() => change(null)}
+            />
           ) : (
-            <Text style={s.muted}>Opsional · JPG atau PNG hingga 3 MB</Text>
+            <Text style={[s.muted, { fontSize: 13 }]}>Opsional · JPG atau PNG hingga 3 MB</Text>
           )}
         </View>
       </View>
@@ -124,12 +129,15 @@ export function PhotoField({
         }}
       >
         {camera && (
-          <SafeAreaView style={[s.page, { padding: 20, gap: 16 }]}>
-            <Text style={s.title}>Foto kemasan</Text>
+          <SafeAreaView style={[s.page, { padding: 20, gap: 14 }]}>
+            <View>
+              <Text style={s.eyebrow}>Foto produk</Text>
+              <Text style={s.title}>Foto kemasan</Text>
+            </View>
             <CameraView
               ref={ref}
               facing="back"
-              style={{ flex: 1 }}
+              style={{ flex: 1, borderRadius: 20, overflow: 'hidden' }}
               pictureSize={size}
               onCameraReady={() => void cameraReady()}
               onMountError={() => {
@@ -138,8 +146,10 @@ export function PhotoField({
               }}
             />
             <Button
-              label="Ambil foto kemasan"
-              disabled={!ready || busy}
+              large
+              label={ready ? 'Ambil foto kemasan' : 'Menyiapkan kamera…'}
+              busyLabel={busy ? 'Menyimpan foto…' : undefined}
+              disabled={!ready}
               onPress={() => void run(capture)}
             />
             <Button label="Batal" secondary disabled={busy} onPress={() => setCamera(false)} />

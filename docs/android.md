@@ -19,7 +19,7 @@ npx eas-cli@latest build --platform android --profile preview
 
 When linking the project, choose the Expo account that will own the app. On the first build, EAS may offer to generate Android signing credentials. Keep the project and signing credentials under the same account for future updates.
 
-Open the finished APK link on the phone and follow Android’s installation prompt. Open **Toko Harian** from the launcher. If you already entered products in Expo Go, export a JSON backup from that copy first and restore it to the empty standalone app. Turn on airplane mode and repeat a scan and cash sale to check offline operation.
+Open the finished APK link on the phone and follow Android’s installation prompt. Open **Toko Deri** from the launcher. If you already entered products in Expo Go, export a JSON backup from that copy first and restore it to the empty standalone app. Turn on airplane mode and repeat a scan and cash sale to check offline operation.
 
 For local native development with Android Studio and an Android SDK already configured, connect an Android device with USB debugging and run `npm run android -- --device` inside `mobile/`.
 

@@ -43,7 +43,12 @@ export function ProductPhoto({
     .map((word) => word.slice(0, 1))
     .join('')
     .toUpperCase();
-  const frame = { width: size, height: size, borderRadius: 6, backgroundColor: '#EDEEE7' };
+  const frame = {
+    width: size,
+    height: size,
+    borderRadius: size > 70 ? 18 : 12,
+    backgroundColor: '#E6EEDF',
+  };
   if (uri && uri !== failed)
     return (
       <Image
@@ -56,7 +61,7 @@ export function ProductPhoto({
     );
   return (
     <View accessible={false} style={[frame, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: size > 70 ? 25 : 16, color: '#51664F', fontWeight: '600' }}>
+      <Text style={{ fontSize: size > 70 ? 26 : 16, color: '#0F5C42', fontWeight: '800' }}>
         {initials || '+'}
       </Text>
     </View>
