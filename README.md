@@ -31,6 +31,7 @@ If Expo reports a dependency version mismatch after installation, run `npx expo 
 | Change quantity | In **Keranjang**, use **+** or **−**. At quantity 1 the **−** becomes **×** and removes the product; tap **Batalkan** on the notice to undo. |
 | Review a sale | Tap a sale in **Penjualan** to see line items, quantities, payment method, and total. |
 | Record a repayment | **Utang → Belum lunas**, tap the sale, then **Tandai lunas**. Confirm full payment. The receipt moves to **Lunas**. |
+| See sales analytics | **Laporan** shows today's sales against yesterday at the same hour, an hourly chart (today's columns, yesterday as grey ticks), a 7-day / 30-day / all-time trend, the cash-vs-debt split, and the top products. Tap a column to read its values; **Tampilkan sebagai tabel** lists every day. Debt sales count on the day they were made. |
 | Back up | **Produk → Cadangan → Ekspor cadangan**. Choose a private destination outside the phone, such as your Mac. |
 | Restore | On a fresh installation, open **Produk → Cadangan → Pulihkan dari file** and choose the exported JSON. Data includes the open basket, receipts, and debt status. |
 
