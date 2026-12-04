@@ -50,6 +50,23 @@ export function useEntrance(delay = 0) {
   return value;
 }
 
+/** 0 → 1 → 0 on a loop, `halfMs` each way: the scanning line that shows the camera is looking. */
+export function useSweep(halfMs: number) {
+  const value = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (reduced) return;
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(value, { toValue: 1, duration: halfMs, useNativeDriver: true }),
+        Animated.timing(value, { toValue: 0, duration: halfMs, useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [value, halfMs]);
+  return value;
+}
+
 /** A short scale "bump" each time `trigger` changes; brings attention to an updated value. */
 export function useBump(trigger: unknown) {
   const value = useRef(new Animated.Value(1)).current;

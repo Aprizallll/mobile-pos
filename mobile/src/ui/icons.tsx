@@ -1,5 +1,6 @@
 import { View, type ViewStyle } from 'react-native';
-import { accent, brand, green, surface } from './kit';
+import type { Tab } from './TabBar';
+import { accent, brand, green, surface } from './tokens';
 
 /**
  * Toko Deri mark: a shop front under a striped awning, drawn with plain Views so the
@@ -49,10 +50,9 @@ export function Logo({ size = 44 }: { size?: number }) {
   );
 }
 
-export type TabIconName = 'Kasir' | 'Produk' | 'Penjualan' | 'Utang' | 'Laporan';
 
 /** 22×22 tab glyphs, drawn with Views in a single colour. */
-export function TabIcon({ name, color }: { name: TabIconName; color: string }) {
+export function TabIcon({ name, color }: { name: Tab; color: string }) {
   return (
     <View
       accessible={false}
@@ -63,7 +63,7 @@ export function TabIcon({ name, color }: { name: TabIconName; color: string }) {
   );
 }
 
-function glyph(name: TabIconName, color: string) {
+function glyph(name: Tab, color: string) {
   switch (name) {
     case 'Kasir':
       // Barcode

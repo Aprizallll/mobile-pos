@@ -17,9 +17,12 @@ import {
   ink,
   line,
   muted,
+  onInk,
   Page,
   Pill,
+  pressedRow,
   radius,
+  rowLine,
   s,
   Segmented,
   surface,
@@ -130,7 +133,7 @@ export function Basket({
                   padding: 12,
                   gap: 10,
                   borderTopWidth: i ? 1 : 0,
-                  borderColor: '#EEF0EA',
+                  borderColor: rowLine,
                 }}
               >
                 <View style={s.row}>
@@ -193,7 +196,7 @@ export function Basket({
             }}
           >
             <View style={s.between}>
-              <Text style={{ color: '#B9CCC3', fontSize: 14, fontWeight: '600' }}>
+              <Text style={{ color: onInk, fontSize: 14, fontWeight: '600' }}>
                 Total belanja
               </Text>
               <Bump
@@ -334,7 +337,7 @@ export function Records({
           }
           onPress={() => select(item)}
           scale={0.98}
-          style={(pressed) => [s.card, { gap: 6, backgroundColor: pressed ? '#F7F9F4' : surface }]}
+          style={(pressed) => [s.card, { gap: 6, backgroundColor: pressed ? pressedRow : surface }]}
         >
           <View style={s.between}>
             <Text style={[s.body, { fontWeight: '700', flex: 1 }]} numberOfLines={1}>
@@ -370,7 +373,7 @@ function Stat({ label, value, strong }: { label: string; value: string; strong?:
         borderColor: line,
       }}
     >
-      <Text style={{ fontSize: 12, fontWeight: '700', color: strong ? '#B9CCC3' : muted }}>
+      <Text style={{ fontSize: 12, fontWeight: '700', color: strong ? onInk : muted }}>
         {label}
       </Text>
       <Text

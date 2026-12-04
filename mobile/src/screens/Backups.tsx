@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 import * as Picker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
@@ -6,6 +5,7 @@ import * as Sharing from 'expo-sharing';
 import { exportBackup, restoreBackup } from '../data/backup';
 import type { Database } from '../data/shop';
 import { Button, Enter, Page, Pill, s } from '../ui/kit';
+import { useBusy } from '../ui/useBusy';
 
 export function Backups({
   db,
@@ -16,21 +16,7 @@ export function Backups({
   empty: boolean;
   onRestore: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const lock = useRef(false);
-  async function run(action: () => Promise<void>) {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    try {
-      await action();
-    } catch (e) {
-      Alert.alert('Cadangan gagal', e instanceof Error ? e.message : 'Coba lagi.');
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
+  const { busy, run } = useBusy('Cadangan gagal');
   async function backup() {
     if (!(await Sharing.isAvailableAsync())) throw Error('Menu berbagi tidak tersedia.');
     const file = new File(Paths.cache, 'toko-deri-' + Date.now() + '.json');
