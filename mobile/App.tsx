@@ -1,14 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import {
-  Alert,
-  Animated,
-  BackHandler,
-  Pressable,
-  StatusBar,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Animated, BackHandler, StatusBar, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { PhotoReader } from './src/ui/ProductPhoto';
 import { openDatabaseSync, type SQLiteDatabase } from 'expo-sqlite';
@@ -31,36 +22,18 @@ import { Scanner } from './src/screens/Scanner';
 import { Basket, Receipt, Records } from './src/screens/Sales';
 import { Backups } from './src/screens/Backups';
 import { Dashboard } from './src/screens/Dashboard';
-import {
-  accent,
-  amber,
-  amberSoft,
-  brand,
-  Bump,
-  Button,
-  green,
-  greenSoft,
-  ink,
-  line,
-  muted,
-  paper,
-  radius,
-  s,
-  surface,
-  Tap,
-} from './src/ui/kit';
-import { Logo, TabIcon } from './src/ui/icons';
-import { animateLayout, reduceMotion, useEntrance, usePresence } from './src/ui/motion';
+import { brand, Button, Empty, Page, s } from './src/ui/kit';
+import { Header } from './src/ui/Header';
+import { TabBar, type Tab } from './src/ui/TabBar';
+import { Toast, type Notice } from './src/ui/Toast';
+import { animateLayout, useEntrance } from './src/ui/motion';
 
-type Tab = 'Kasir' | 'Produk' | 'Penjualan' | 'Utang' | 'Laporan';
 type Route =
   | { page: 'home' | 'scan' | 'cart' | 'backup' }
   | { page: 'edit'; product?: Product; code?: string }
   | { page: 'price'; id: number }
   | { page: 'receipt'; id: number };
 const home: Route = { page: 'home' };
-const tabs: Tab[] = ['Kasir', 'Produk', 'Penjualan', 'Utang', 'Laporan'];
-type Notice = { text: string; undo?: () => void };
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Coba lagi.');
 function Store({ db }: { db: SQLiteDatabase }) {
   const [tab, setTab] = useState<Tab>('Kasir');
@@ -171,7 +144,8 @@ function Store({ db }: { db: SQLiteDatabase }) {
           />
         );
       case 'price': {
-        const product = data.catalog.find((p) => p.id === route.id)!;
+        const product = data.catalog.find((p) => p.id === route.id);
+        if (!product) return <Missing what="Produk" back={goHome} />;
         return (
           <PriceCard
             product={product}
@@ -215,7 +189,8 @@ function Store({ db }: { db: SQLiteDatabase }) {
           />
         );
       case 'receipt': {
-        const sale = data.sales.find((item) => item.id === route.id)!;
+        const sale = data.sales.find((item) => item.id === route.id);
+        if (!sale) return <Missing what="Transaksi" back={goHome} />;
         return (
           <Receipt
             sale={sale}
@@ -297,6 +272,20 @@ function Store({ db }: { db: SQLiteDatabase }) {
   );
 }
 
+/** Shown if a route points at a record that no longer exists, instead of crashing. */
+function Missing({ what, back }: { what: string; back: () => void }) {
+  return (
+    <Page>
+      <Empty
+        glyph="?"
+        title={what + ' tidak ditemukan'}
+        detail="Data ini mungkin sudah berubah. Kembali ke layar utama lalu coba lagi."
+        action={{ label: 'Kembali', onPress: back }}
+      />
+    </Page>
+  );
+}
+
 /** Screen-level transition: a short fade-and-lift so navigation reads as movement, not a jump cut. */
 function Screen({ children }: { children: ReactNode }) {
   const t = useEntrance();
@@ -313,274 +302,6 @@ function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-function Header({
-  back,
-  disabled,
-  cartCount,
-  openCart,
-}: {
-  back?: () => void;
-  disabled: boolean;
-  cartCount: number;
-  openCart?: () => void;
-}) {
-  return (
-    <View
-      style={[
-        s.between,
-        {
-          paddingHorizontal: 16,
-          paddingVertical: 10,
-          minHeight: 60,
-          backgroundColor: paper,
-          borderBottomWidth: StyleSheet.hairlineWidth,
-          borderColor: line,
-        },
-      ]}
-    >
-      <View style={[s.row, { flex: 1 }]}>
-        {back && (
-          <Tap
-            accessibilityRole="button"
-            accessibilityLabel="Kembali"
-            disabled={disabled}
-            onPress={back}
-            hitSlop={6}
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 12,
-              backgroundColor: surface,
-              borderWidth: 1,
-              borderColor: line,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: disabled ? 0.4 : 1,
-            }}
-          >
-            <Text style={{ fontSize: 22, color: ink, marginTop: -3 }}>‹</Text>
-          </Tap>
-        )}
-        <Logo />
-      </View>
-      {openCart && (
-        <Tap
-          accessibilityRole="button"
-          accessibilityLabel={'Buka keranjang, ' + cartCount + ' barang'}
-          onPress={openCart}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 6,
-            height: 40,
-            paddingHorizontal: 12,
-            borderRadius: radius.pill,
-            backgroundColor: accent,
-          }}
-        >
-          <Text style={{ fontSize: 13, fontWeight: '700', color: ink }}>Keranjang</Text>
-          <View
-            style={{
-              minWidth: 22,
-              height: 22,
-              paddingHorizontal: 5,
-              borderRadius: 11,
-              backgroundColor: ink,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <Bump value={cartCount} style={{ color: 'white', fontSize: 12, fontWeight: '800' }} />
-          </View>
-        </Tap>
-      )}
-    </View>
-  );
-}
-
-function TabBar({
-  tab,
-  setTab,
-  badges,
-}: {
-  tab: Tab;
-  setTab: (t: Tab) => void;
-  badges: Partial<Record<Tab, number>>;
-}) {
-  const [width, setWidth] = useState(0);
-  const index = tabs.indexOf(tab);
-  const x = useRef(new Animated.Value(index)).current;
-  useEffect(() => {
-    if (reduceMotion()) x.setValue(index);
-    else
-      Animated.spring(x, {
-        toValue: index,
-        speed: 20,
-        bounciness: 4,
-        useNativeDriver: true,
-      }).start();
-  }, [index, x]);
-  const slot = width / tabs.length;
-  return (
-    <View
-      accessibilityRole="tablist"
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{
-        flexDirection: 'row',
-        marginHorizontal: 8,
-        marginBottom: 6,
-        marginTop: 2,
-        padding: 0,
-        borderRadius: 18,
-        backgroundColor: surface,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: line,
-      }}
-    >
-      {!!slot && (
-        <Animated.View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            top: 5,
-            bottom: 5,
-            left: 5,
-            width: slot - 10,
-            borderRadius: 13,
-            backgroundColor: green,
-            transform: [{ translateX: Animated.multiply(x, slot) }],
-          }}
-        />
-      )}
-      {tabs.map((t) => {
-        const selected = t === tab;
-        const badge = badges[t] ?? 0;
-        return (
-          <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            accessibilityLabel={t + (badge ? ', ' + badge : '')}
-            key={t}
-            onPress={() => setTab(t)}
-            style={{ flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <View>
-              <TabIcon name={t} color={selected ? 'white' : muted} />
-              {badge > 0 && (
-                <View
-                  style={{
-                    position: 'absolute',
-                    top: -9,
-                    right: -13,
-                    minWidth: 18,
-                    height: 18,
-                    paddingHorizontal: 4,
-                    borderRadius: 9,
-                    backgroundColor: selected ? accent : t === 'Utang' ? amberSoft : greenSoft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  <Bump
-                    value={badge}
-                    style={{
-                      fontSize: 10,
-                      fontWeight: '800',
-                      color: t === 'Utang' && !selected ? amber : ink,
-                    }}
-                  />
-                </View>
-              )}
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
-
-/**
- * Modeless feedback. Slides in from the top, never blocks input, and carries an Undo
- * when the action is reversible — so we never need an "Are you sure?" for routine changes.
- */
-function Toast({ notice, dismiss }: { notice: Notice | null; dismiss: () => void }) {
-  const [shown, visible] = usePresence(notice);
-  if (!shown) return null;
-  return (
-    <Animated.View
-      pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        top: 10,
-        left: 14,
-        right: 14,
-        alignItems: 'center',
-        opacity: visible,
-        transform: [
-          { translateY: visible.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) },
-        ],
-      }}
-    >
-      <View
-        accessibilityRole="alert"
-        accessibilityLiveRegion="polite"
-        style={[
-          s.row,
-          {
-            maxWidth: 480,
-            alignSelf: 'stretch',
-            backgroundColor: ink,
-            borderRadius: 14,
-            paddingLeft: 12,
-            paddingRight: shown.undo ? 6 : 14,
-            paddingVertical: 6,
-            minHeight: 48,
-            shadowColor: '#000',
-            shadowOpacity: 0.18,
-            shadowRadius: 12,
-            shadowOffset: { width: 0, height: 4 },
-            elevation: 6,
-          },
-        ]}
-      >
-        <View
-          style={{
-            width: 24,
-            height: 24,
-            borderRadius: 12,
-            backgroundColor: accent,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text style={{ color: ink, fontWeight: '900', fontSize: 13 }}>✓</Text>
-        </View>
-        <Text style={{ flex: 1, color: 'white', fontSize: 14, fontWeight: '600' }}>
-          {shown.text}
-        </Text>
-        {shown.undo && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Batalkan"
-            onPress={() => {
-              shown.undo?.();
-              dismiss();
-            }}
-            style={({ pressed }) => ({
-              paddingHorizontal: 12,
-              minHeight: 36,
-              justifyContent: 'center',
-              borderRadius: 10,
-              backgroundColor: pressed ? '#2A4A42' : 'transparent',
-            })}
-          >
-            <Text style={{ color: accent, fontWeight: '800', fontSize: 14 }}>Batalkan</Text>
-          </Pressable>
-        )}
-      </View>
-    </Animated.View>
-  );
-}
 export default function App() {
   const [db, setDb] = useState<SQLiteDatabase | null>(null);
   const [error, setError] = useState('');

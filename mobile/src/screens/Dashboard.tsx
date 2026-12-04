@@ -12,7 +12,9 @@ import {
   type Report,
 } from '../data/analytics';
 import {
+  accent,
   amber,
+  amberSoft,
   Button,
   Empty,
   Enter,
@@ -20,10 +22,12 @@ import {
   ink,
   line,
   muted,
+  onGreen,
   radius,
+  rowLine,
   s,
   Segmented,
-  surface,
+  tint,
 } from '../ui/kit';
 import { duration, ease, reduceMotion } from '../ui/motion';
 
@@ -32,7 +36,7 @@ import { duration, ease, reduceMotion } from '../ui/motion';
 // it carries is also printed as text and available in the table view.
 const series = {
   sales: '#1A8A57',
-  selected: '#0F5C42',
+  selected: green,
   cash: '#1A8A57',
   debt: '#D08A12',
   context: '#8E9A93',
@@ -157,7 +161,7 @@ function Hero({ data }: { data: Report }) {
   const up = delta !== null && delta >= 0;
   return (
     <Enter style={{ backgroundColor: green, borderRadius: radius.lg, padding: 18, gap: 4 }}>
-      <Text style={{ color: '#CFE5D9', fontSize: 13, fontWeight: '700' }}>Penjualan hari ini</Text>
+      <Text style={{ color: onGreen, fontSize: 13, fontWeight: '700' }}>Penjualan hari ini</Text>
       <Text
         accessibilityRole="header"
         adjustsFontSizeToFit
@@ -172,7 +176,7 @@ function Hero({ data }: { data: Report }) {
             borderRadius: radius.pill,
             paddingHorizontal: 10,
             paddingVertical: 3,
-            backgroundColor: delta === null ? 'rgba(255,255,255,0.14)' : up ? '#D4EF6A' : '#FBEFD5',
+            backgroundColor: delta === null ? 'rgba(255,255,255,0.14)' : up ? accent : amberSoft,
           }}
         >
           <Text
@@ -187,7 +191,7 @@ function Hero({ data }: { data: Report }) {
               : (up ? '▲ ' : '▼ ') + Math.abs(delta) + '% dari kemarin, jam yang sama'}
           </Text>
         </View>
-        <Text style={{ color: '#CFE5D9', fontSize: 13 }}>
+        <Text style={{ color: onGreen, fontSize: 13 }}>
           {today.count} transaksi
           {today.count ? ' · rata-rata ' + rupiah(Math.round(today.total / today.count)) : ''}
         </Text>
@@ -374,7 +378,7 @@ function Readout({
         minHeight: 50,
         padding: 10,
         borderRadius: radius.sm,
-        backgroundColor: '#F4F6F1',
+        backgroundColor: tint,
         gap: 4,
       }}
     >
@@ -694,7 +698,7 @@ function DataTable({ range }: { range: Report['range'] }) {
       <View
         style={[
           s.between,
-          { paddingHorizontal: 14, paddingVertical: 10, backgroundColor: '#F4F6F1' },
+          { paddingHorizontal: 14, paddingVertical: 10, backgroundColor: tint },
         ]}
       >
         <Text style={[s.label, { flex: 1 }]}>{range.unit === 'month' ? 'Bulan' : 'Tanggal'}</Text>
@@ -710,7 +714,7 @@ function DataTable({ range }: { range: Report['range'] }) {
               paddingHorizontal: 14,
               paddingVertical: 9,
               borderTopWidth: i ? 1 : 0,
-              borderColor: '#EEF0EA',
+              borderColor: rowLine,
             },
           ]}
         >

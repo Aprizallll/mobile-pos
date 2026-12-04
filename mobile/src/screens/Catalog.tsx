@@ -12,6 +12,8 @@ import {
   green,
   greenSoft,
   ink,
+  onGreen,
+  onInk,
   Page,
   Pill,
   ProductRow,
@@ -19,7 +21,7 @@ import {
   s,
   Tap,
 } from '../ui/kit';
-import { reduceMotion, spring } from '../ui/motion';
+import { reduceMotion, spring, useSweep } from '../ui/motion';
 
 import { PhotoField } from './PhotoField';
 import { ProductPhoto } from '../ui/ProductPhoto';
@@ -135,18 +137,7 @@ export function Catalog({
 
 /** The most frequent trigger gets the biggest, most reachable target. */
 function ScanHero({ onPress }: { onPress: () => void }) {
-  const sweep = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion()) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(sweep, { toValue: 1, duration: 1400, useNativeDriver: true }),
-        Animated.timing(sweep, { toValue: 0, duration: 1400, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [sweep]);
+  const sweep = useSweep(1400);
   return (
     <Tap
       accessibilityRole="button"
@@ -201,7 +192,7 @@ function ScanHero({ onPress }: { onPress: () => void }) {
         <Text style={{ color: 'white', fontSize: 21, fontWeight: '800', letterSpacing: -0.4 }}>
           Pindai produk
         </Text>
-        <Text style={{ color: '#CFE5D9', fontSize: 14, lineHeight: 19 }}>
+        <Text style={{ color: onGreen, fontSize: 14, lineHeight: 19 }}>
           Cek harga jual, lalu tambahkan ke keranjang.
         </Text>
       </View>
@@ -271,7 +262,7 @@ function CartBar({ count, total, onPress }: { count: number; total: number; onPr
           <Bump value={count} style={{ fontSize: 16, fontWeight: '900', color: ink }} />
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: '#B9CCC3', fontSize: 12, fontWeight: '600' }}>
+          <Text style={{ color: onInk, fontSize: 12, fontWeight: '600' }}>
             Keranjang · {count} barang
           </Text>
           <Text style={[s.money, { color: 'white', fontSize: 18, fontWeight: '800' }]}>
@@ -424,7 +415,7 @@ export function PriceCard({
         delay={70}
         style={{ backgroundColor: green, borderRadius: radius.lg, padding: 20, gap: 4 }}
       >
-        <Text style={{ color: '#CFE5D9', fontSize: 13, fontWeight: '700', letterSpacing: 0.6 }}>
+        <Text style={{ color: onGreen, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 }}>
           HARGA JUAL
         </Text>
         <Text
@@ -436,7 +427,7 @@ export function PriceCard({
           {rupiah(product.price)}
         </Text>
         <View style={[s.between, { marginTop: 6 }]}>
-          <Text style={{ color: '#CFE5D9', fontSize: 13 }}>
+          <Text style={{ color: onGreen, fontSize: 13 }}>
             {product.barcode ? 'Barcode ' + product.barcode : 'Tanpa barcode'}
           </Text>
           {inCart > 0 && (

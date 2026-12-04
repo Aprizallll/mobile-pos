@@ -17,20 +17,23 @@ import {
 import { rupiah, type Product } from '../data/shop';
 import { reduceMotion, spring, useBump, useEntrance, useToggle } from './motion';
 
-// Design tokens
-export const brand = 'Toko Deri';
-export const ink = '#14302A';
-export const muted = '#5B6E66';
-export const green = '#0F5C42';
-export const greenSoft = '#E2F1E8';
-export const paper = '#F5F4EE';
-export const surface = '#FFFFFF';
-export const line = '#E2E5DC';
-export const accent = '#D4EF6A';
-export const amber = '#8A5A0B';
-export const amberSoft = '#FBEFD5';
-export const danger = '#A8322A';
-export const radius = { sm: 10, md: 14, lg: 20, pill: 999 };
+import {
+  accent,
+  amber,
+  amberSoft,
+  danger,
+  green,
+  greenSoft,
+  ink,
+  line,
+  muted,
+  paper,
+  pressedRow,
+  radius,
+  surface,
+} from './tokens';
+
+export * from './tokens';
 
 export const s = StyleSheet.create({
   page: { flex: 1, backgroundColor: paper },
@@ -533,7 +536,7 @@ export function ProductRow({
       style={(pressed) => [
         s.card,
         s.row,
-        { gap: 12, marginBottom: 8, backgroundColor: pressed ? '#F7F9F4' : surface },
+        { gap: 12, marginBottom: 8, backgroundColor: pressed ? pressedRow : surface },
       ]}
     >
       <View>

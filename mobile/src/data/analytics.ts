@@ -1,4 +1,4 @@
-import type { Database, Payment } from './shop.ts';
+import { rupiah, type Database, type Payment } from './shop.ts';
 
 // Sales are stored with UTC timestamps; the shop thinks in its own local days and hours.
 export const dayKey = (d: Date) =>
@@ -201,7 +201,7 @@ export function compactRupiah(value: number) {
   if (value >= 1e9) return 'Rp' + fmt(value / 1e9) + 'M';
   if (value >= 1e6) return 'Rp' + fmt(value / 1e6) + 'jt';
   if (value >= 1e4) return 'Rp' + fmt(value / 1e3) + 'rb';
-  return 'Rp' + String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return rupiah(value);
 }
 
 /** Three clean gridline values (0 excluded) covering max. */

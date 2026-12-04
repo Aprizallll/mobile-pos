@@ -8,6 +8,7 @@ import type { Product } from '../data/shop';
 import { maxPhotoBytes, photoData } from '../data/photos';
 import { ProductPhoto } from '../ui/ProductPhoto';
 import { Button, s } from '../ui/kit';
+import { useBusy } from '../ui/useBusy';
 
 export function PhotoField({
   product,
@@ -28,23 +29,10 @@ export function PhotoField({
   const [camera, setCamera] = useState(false);
   const [ready, setReady] = useState(false);
   const [size, setSize] = useState<string>();
-  const lock = useRef(false);
+  const { run, running } = useBusy('Foto belum ditambahkan', setBusy);
   const ref = useRef<CameraView>(null);
   const hasPhoto = value === undefined ? !!product?.photoRevision : !!value;
 
-  async function run(action: () => Promise<void>) {
-    if (lock.current) return;
-    lock.current = true;
-    setBusy(true);
-    try {
-      await action();
-    } catch (e) {
-      Alert.alert('Foto belum ditambahkan', e instanceof Error ? e.message : 'Coba lagi.');
-    } finally {
-      lock.current = false;
-      setBusy(false);
-    }
-  }
   async function choose() {
     const result = await getDocumentAsync({
       type: ['image/jpeg', 'image/png'],
@@ -125,7 +113,7 @@ export function PhotoField({
         visible={camera}
         animationType="slide"
         onRequestClose={() => {
-          if (!lock.current) setCamera(false);
+          if (!running()) setCamera(false);
         }}
       >
         {camera && (

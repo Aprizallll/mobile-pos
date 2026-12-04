@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import type { Product } from '../data/shop';
+import { green } from './tokens';
 
 export const PhotoReader = createContext<(id: number) => Promise<string | null>>(async () => null);
 
@@ -61,7 +62,7 @@ export function ProductPhoto({
     );
   return (
     <View accessible={false} style={[frame, { alignItems: 'center', justifyContent: 'center' }]}>
-      <Text style={{ fontSize: size > 70 ? 26 : 16, color: '#0F5C42', fontWeight: '800' }}>
+      <Text style={{ fontSize: size > 70 ? 26 : 16, color: green, fontWeight: '800' }}>
         {initials || '+'}
       </Text>
     </View>

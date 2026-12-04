@@ -1,31 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Linking, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Button, Field, Page, Segmented, accent, danger, radius, s } from '../ui/kit';
-import { reduceMotion } from '../ui/motion';
+import {
+  Button,
+  Field,
+  Page,
+  Segmented,
+  accent,
+  danger,
+  onInk,
+  radius,
+  s,
+  success,
+} from '../ui/kit';
+import { reduceMotion, useSweep } from '../ui/motion';
 
 /** Viewfinder with corner brackets and a sweeping line: shows the camera is actively looking. */
 function Viewfinder({ found }: { found: boolean }) {
-  const sweep = useRef(new Animated.Value(0)).current;
+  const sweep = useSweep(1100);
   const flash = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (reduceMotion()) return;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(sweep, { toValue: 1, duration: 1100, useNativeDriver: true }),
-        Animated.timing(sweep, { toValue: 0, duration: 1100, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [sweep]);
   useEffect(() => {
     if (!found) return;
     flash.setValue(1);
     if (!reduceMotion())
       Animated.timing(flash, { toValue: 0.35, duration: 180, useNativeDriver: true }).start();
   }, [found, flash]);
-  const color = found ? '#7CE0A8' : accent;
+  const color = found ? success : accent;
   const corner = { position: 'absolute' as const, width: 28, height: 28, borderColor: color };
   return (
     <View pointerEvents="none" style={{ width: '86%', height: 130 }}>
@@ -74,7 +74,7 @@ function Viewfinder({ found }: { found: boolean }) {
             right: 0,
             bottom: 0,
             borderRadius: 14,
-            backgroundColor: '#7CE0A8',
+            backgroundColor: success,
             opacity: flash,
           }}
         />
@@ -220,7 +220,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
                   }}
                 >
                   <Text
-                    style={{ color: found ? '#7CE0A8' : 'white', fontSize: 13, fontWeight: '700' }}
+                    style={{ color: found ? success : 'white', fontSize: 13, fontWeight: '700' }}
                   >
                     {found ? '✓ Barcode terbaca' : 'Mencari barcode…'}
                   </Text>
@@ -235,7 +235,7 @@ export function Scanner({ onCode }: { onCode: (code: string) => void }) {
                   {error || 'Izinkan akses kamera untuk membaca barcode pada kemasan.'}
                 </Text>
                 {!!error && (
-                  <Text style={{ color: '#B9CCC3', textAlign: 'center', fontSize: 13 }}>
+                  <Text style={{ color: onInk, textAlign: 'center', fontSize: 13 }}>
                     Gunakan “Ketik nomor” di atas sebagai cadangan.
                   </Text>
                 )}
