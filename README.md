@@ -59,6 +59,6 @@ npm run typecheck
 npx expo export --platform android
 ```
 
-The SQLite tests use Node’s built-in SQLite driver and can run before installing npm dependencies. The type check and bundle export require the mobile dependencies. Test the camera on the physical checkout phone using the [device checklist](docs/device-check.md).
+The SQLite tests use Node’s built-in SQLite driver and can run before installing npm dependencies. They also check that the Laporan report matches a frozen copy of its original implementation (`tests/report-reference.ts`) on random shops in several time zones. `npm run bench` times the queries that grow with the sales history, on a generated year of sales (set `DAYS` and `PER_DAY` to change the size). The type check and bundle export require the mobile dependencies. Test the camera on the physical checkout phone using the [device checklist](docs/device-check.md).
 
 Technical references: [Expo SDK](https://docs.expo.dev/versions/v58.0.0/), [Expo Camera](https://docs.expo.dev/versions/v58.0.0/sdk/camera/), [Expo SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/).

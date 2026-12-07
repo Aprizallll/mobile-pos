@@ -1,35 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
-import { changeQty, checkout, initialize, saveProduct, settle } from '../src/data/shop.ts';
+import { connect } from './sqlite.mjs';
+import { changeQty, checkout, saveProduct, settle } from '../src/data/shop.ts';
 import { change, compactRupiah, report, ticks } from '../src/data/analytics.ts';
 
-// Use the production queries with Node's embedded SQLite engine.
-function connect(path = ':memory:') {
-  const conn = new DatabaseSync(path);
-  const db = {
-    execSync: (sql) => conn.exec(sql),
-    runSync(sql, ...v) {
-      const { changes, lastInsertRowid } = conn.prepare(sql).run(...v);
-      return { changes, lastInsertRowId: lastInsertRowid };
-    },
-    getFirstSync: (sql, ...v) => conn.prepare(sql).get(...v) ?? null,
-    getAllSync: (sql, ...v) => conn.prepare(sql).all(...v),
-    withTransactionSync(fn) {
-      conn.exec('BEGIN');
-      try {
-        fn();
-        conn.exec('COMMIT');
-      } catch (e) {
-        conn.exec('ROLLBACK');
-        throw e;
-      }
-    },
-    close: () => conn.close(),
-  };
-  initialize(db);
-  return db;
-}
 // Fixed local "now" so day boundaries are deterministic in any time zone.
 const now = new Date(2026, 11, 4, 15, 30);
 const at = (daysAgo, hour, minute = 0) =>

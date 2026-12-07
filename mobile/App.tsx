@@ -7,11 +7,15 @@ import {
   cart,
   changeQty,
   checkout,
+  debts,
+  hasSales,
   history,
   initialize,
   lookup,
+  openDebtCount,
   products,
   receipt,
+  saleById,
   saveProduct,
   settle,
   totalCart,
@@ -34,11 +38,13 @@ type Route =
   | { page: 'price'; id: number }
   | { page: 'receipt'; id: number };
 const home: Route = { page: 'home' };
+/** What a write changed. Reads below re-run only when a table they read has changed. */
+type Table = 'catalog' | 'basket' | 'sales';
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Coba lagi.');
 function Store({ db }: { db: SQLiteDatabase }) {
   const [tab, setTab] = useState<Tab>('Kasir');
   const [route, setRoute] = useState<Route>(home);
-  const [revision, setRevision] = useState(0);
+  const [rev, setRev] = useState<Record<Table, number>>({ catalog: 0, basket: 0, sales: 0 });
   const [saving, setSaving] = useState(false);
   const writing = useRef(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -48,10 +54,31 @@ function Store({ db }: { db: SQLiteDatabase }) {
     const timer = setTimeout(() => setNotice(null), notice.undo ? 4500 : 2400);
     return () => clearTimeout(timer);
   }, [notice]);
-  const refresh = () => setRevision((n) => n + 1);
-  const data = useMemo(
-    () => ({ catalog: products(db), basket: cart(db), sales: history(db) }),
-    [db, revision],
+  const refresh = (changed: Table[]) =>
+    setRev((r) => {
+      const next = { ...r };
+      for (const table of changed) next[table]++;
+      return next;
+    });
+  const catalog = useMemo(() => products(db), [db, rev.catalog]);
+  // Cart rows show each product's current name, price and photo, so they follow catalog edits too.
+  const basket = useMemo(() => cart(db), [db, rev.basket, rev.catalog]);
+  const openDebts = useMemo(() => openDebtCount(db), [db, rev.sales]);
+  // Sales load only for the tab that lists them, and Utang needs debt sales alone.
+  const records = useMemo(
+    () => (tab === 'Utang' ? debts(db) : tab === 'Penjualan' ? history(db) : []),
+    [db, tab, rev.sales],
+  );
+  const opened = useMemo(
+    () =>
+      route.page === 'receipt'
+        ? { sale: saleById(db, route.id), lines: receipt(db, route.id) }
+        : null,
+    [db, route, rev.sales],
+  );
+  const restorable = useMemo(
+    () => route.page === 'backup' && !catalog.length && !hasSales(db),
+    [db, route, catalog, rev.sales],
   );
   const readPhoto = useCallback(
     async (id: number) =>
@@ -63,9 +90,8 @@ function Store({ db }: { db: SQLiteDatabase }) {
       )?.uri ?? null,
     [db],
   );
-  const qty = data.basket.reduce((n, p) => n + p.qty, 0);
-  const inCart = useMemo(() => new Map(data.basket.map((p) => [p.id, p.qty])), [data.basket]);
-  const openDebts = data.sales.filter((sale) => sale.method === 'debt' && !sale.settled).length;
+  const qty = basket.reduce((n, p) => n + p.qty, 0);
+  const inCart = useMemo(() => new Map(basket.map((p) => [p.id, p.qty])), [basket]);
   const goHome = useCallback(() => setRoute(home), []);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -82,21 +108,21 @@ function Store({ db }: { db: SQLiteDatabase }) {
     });
     return () => sub.remove();
   }, [route, tab, goHome]);
-  function write(action: () => void, confirmation?: string, undo?: () => void) {
+  function write(changed: Table[], action: () => void, confirmation?: string, undo?: () => void) {
     try {
       action();
-      refresh();
+      refresh(changed);
       if (confirmation)
         setNotice({
           text: confirmation,
-          undo: undo && (() => write(() => (animateLayout(), undo()))),
+          undo: undo && (() => write(changed, () => (animateLayout(), undo()))),
         });
     } catch (e) {
       setNotice(null);
       Alert.alert('Belum tersimpan', message(e));
     }
   }
-  function save(action: () => void, confirmation: string) {
+  function save(changed: Table[], action: () => void, confirmation: string) {
     if (writing.current) return;
     writing.current = true;
     setSaving(true);
@@ -105,7 +131,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         try {
-          write(action, confirmation);
+          write(changed, action, confirmation);
         } finally {
           writing.current = false;
           setSaving(false);
@@ -127,7 +153,11 @@ function Store({ db }: { db: SQLiteDatabase }) {
         return <Scanner onCode={scanned} />;
       case 'backup':
         return (
-          <Backups db={db} empty={!data.catalog.length && !data.sales.length} onRestore={refresh} />
+          <Backups
+            db={db}
+            empty={restorable}
+            onRestore={() => refresh(['catalog', 'basket', 'sales'])}
+          />
         );
       case 'edit':
         return (
@@ -136,7 +166,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
             code={route.code}
             saving={saving}
             onSave={(draft) =>
-              save(() => {
+              save(['catalog'], () => {
                 const id = saveProduct(db, draft, route.product?.id);
                 setRoute(tab === 'Kasir' ? { page: 'price', id } : home);
               }, 'Produk disimpan.')
@@ -144,7 +174,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
           />
         );
       case 'price': {
-        const product = data.catalog.find((p) => p.id === route.id);
+        const product = catalog.find((p) => p.id === route.id);
         if (!product) return <Missing what="Produk" back={goHome} />;
         return (
           <PriceCard
@@ -154,6 +184,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
             inCart={inCart.get(product.id) ?? 0}
             add={() =>
               write(
+                ['basket'],
                 () => {
                   changeQty(db, product.id, 1);
                   goHome();
@@ -168,11 +199,12 @@ function Store({ db }: { db: SQLiteDatabase }) {
       case 'cart':
         return (
           <Basket
-            items={data.basket}
+            items={basket}
             change={(item, by) => {
               const removing = by === -1 && item.qty === 1;
               if (removing) animateLayout();
               write(
+                ['basket'],
                 () => changeQty(db, item.id, by),
                 removing ? item.name + ' dihapus dari keranjang.' : undefined,
                 removing ? () => changeQty(db, item.id, 1) : undefined,
@@ -181,7 +213,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
             browse={goHome}
             saving={saving}
             pay={(method, name) =>
-              save(() => {
+              save(['basket', 'sales'], () => {
                 const id = checkout(db, method, name);
                 setRoute({ page: 'receipt', id });
               }, 'Penjualan tersimpan.')
@@ -189,12 +221,12 @@ function Store({ db }: { db: SQLiteDatabase }) {
           />
         );
       case 'receipt': {
-        const sale = data.sales.find((item) => item.id === route.id);
-        if (!sale) return <Missing what="Transaksi" back={goHome} />;
+        const sale = opened?.sale;
+        if (!opened || !sale) return <Missing what="Transaksi" back={goHome} />;
         return (
           <Receipt
             sale={sale}
-            lines={receipt(db, sale.id)}
+            lines={opened.lines}
             saving={saving}
             onSettle={() =>
               Alert.alert(
@@ -204,7 +236,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
                   { text: 'Batal', style: 'cancel' },
                   {
                     text: 'Sudah dibayar',
-                    onPress: () => save(() => settle(db, sale.id), 'Utang ditandai lunas.'),
+                    onPress: () => save(['sales'], () => settle(db, sale.id), 'Utang ditandai lunas.'),
                   },
                 ],
               )
@@ -214,12 +246,12 @@ function Store({ db }: { db: SQLiteDatabase }) {
       }
       case 'home':
         if (tab === 'Laporan')
-          return <Dashboard db={db} revision={revision} openRegister={() => setTab('Kasir')} />;
+          return <Dashboard db={db} revision={rev.sales} openRegister={() => setTab('Kasir')} />;
         if (tab === 'Utang' || tab === 'Penjualan')
           return (
             <Records
               key={tab}
-              sales={data.sales}
+              sales={records}
               debts={tab === 'Utang'}
               select={(sale) => setRoute({ page: 'receipt', id: sale.id })}
               openRegister={() => setTab('Kasir')}
@@ -228,7 +260,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
         return (
           <Catalog
             key={tab}
-            items={data.catalog}
+            items={catalog}
             register={tab === 'Kasir'}
             scan={scan}
             create={() => setRoute({ page: 'edit' })}
@@ -238,7 +270,7 @@ function Store({ db }: { db: SQLiteDatabase }) {
             }
             count={qty}
             inCart={inCart}
-            total={totalCart(data.basket)}
+            total={totalCart(basket)}
             openCart={openCart}
           />
         );

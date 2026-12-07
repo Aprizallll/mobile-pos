@@ -165,6 +165,21 @@ export function checkout(db: Database, method: Payment, customer = '') {
 export function history(db: Database) {
   return db.getAllSync<Sale>('SELECT * FROM sales ORDER BY id DESC');
 }
+/** Debt sales only, newest first: what the Utang tab lists, without loading cash sales. */
+export function debts(db: Database) {
+  return db.getAllSync<Sale>("SELECT * FROM sales WHERE method='debt' ORDER BY id DESC");
+}
+export function openDebtCount(db: Database) {
+  return db.getFirstSync<{ n: number }>(
+    "SELECT COUNT(*) AS n FROM sales WHERE method='debt' AND settled IS NULL",
+  )!.n;
+}
+export function saleById(db: Database, id: number) {
+  return db.getFirstSync<Sale>('SELECT * FROM sales WHERE id=?', id);
+}
+export function hasSales(db: Database) {
+  return !!db.getFirstSync('SELECT 1 FROM sales LIMIT 1');
+}
 export function receipt(db: Database, id: number) {
   return db.getAllSync<Line>('SELECT * FROM lines WHERE saleId=? ORDER BY name', id);
 }

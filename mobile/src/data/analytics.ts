@@ -1,4 +1,4 @@
-import { rupiah, type Database, type Payment } from './shop.ts';
+import { rupiah, type Database } from './shop.ts';
 
 // Sales are stored with UTC timestamps; the shop thinks in its own local days and hours.
 export const dayKey = (d: Date) =>
@@ -32,106 +32,130 @@ export type Report = {
   top: TopProduct[];
 };
 
-type SaleRow = { id: number; created: string; method: Payment; total: number };
-type LineRow = {
-  saleId: number;
-  productId: number;
-  name: string;
-  price: number;
-  qty: number;
-  created: string;
-};
+type DayRow = { day: string; total: number; count: number; cash: number };
+type HourSum = { day: string; hour: number; total: number; count: number };
 
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+/** Local midnight of a 'YYYY-MM-DD' key. */
+const fromKey = (key: string) => new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10));
 const empty = (): Period => ({ total: 0, count: 0, cash: 0, debt: 0 });
-function add(p: Period, sale: SaleRow) {
-  p.total += sale.total;
-  p.count += 1;
-  p[sale.method === 'cash' ? 'cash' : 'debt'] += sale.total;
+const period = (row?: DayRow): Period =>
+  row ? { total: row.total, count: row.count, cash: row.cash, debt: row.total - row.cash } : empty();
+const hourRow = (hour: number): HourRow => ({ hour, today: 0, yesterday: 0, todayCount: 0, yesterdayCount: 0 });
+
+/**
+ * A SQLite modifier argument that moves a UTC `created` into the shop's local time: one fixed
+ * offset per stretch with the same UTC offset, switching at each daylight-saving change, so
+ * the JavaScript clock alone decides local time (SQLite's own 'localtime' is also ~2.5× slower).
+ */
+function localShift(from: Date, to: Date) {
+  const minutes = (t: number) => -new Date(t).getTimezoneOffset();
+  const shift = (t: number) => (minutes(t) < 0 ? '' : '+') + minutes(t) + ' minutes';
+  const changes: number[] = [];
+  for (let t = from.getTime(); t < to.getTime(); t += 864e5) {
+    const next = Math.min(t + 864e5, to.getTime());
+    if (minutes(t) === minutes(next)) continue;
+    let [lo, hi] = [t, next]; // offset differs at lo and hi: find the change to the millisecond
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      if (minutes(mid) === minutes(lo)) lo = mid;
+      else hi = mid;
+    }
+    changes.push(hi);
+  }
+  if (!changes.length) return { sql: '?', params: [shift(to.getTime())] };
+  return {
+    sql: 'CASE ' + changes.map(() => 'WHEN created < ? THEN ? ').join('') + 'ELSE ? END',
+    params: [
+      ...changes.flatMap((c, i) => [new Date(c).toISOString(), shift(i ? changes[i - 1] : from.getTime())]),
+      shift(to.getTime()),
+    ],
+  };
 }
 
 /**
  * Everything the dashboard shows, computed from the same rows so numbers always agree.
  * Debt sales count as sales on the day they were made; the payment split shows how much is owed.
+ *
+ * SQLite does the summing: JavaScript only sees one row per sales day, per busy hour of
+ * today and yesterday, and per top product, however long the shop's history is.
+ * `created` is always a UTC `toISOString()` value, so comparing it as text compares instants,
+ * and shifting it by `localShift` gives the shop's own calendar day, matching `dayKey`.
  */
 export function report(db: Database, range: Range, now = new Date()): Report {
-  const sales = db.getAllSync<SaleRow>(
-    'SELECT id, created, method, total FROM sales ORDER BY created',
-  );
-  const lines = db.getAllSync<LineRow>(
-    'SELECT l.*, s.created FROM lines l JOIN sales s ON s.id = l.saleId ORDER BY s.created',
-  );
-  const todayKey = dayKey(now);
-  const yesterdayKey = dayKey(addDays(now, -1));
+  const today = startOfDay(now);
+  const yesterday = addDays(now, -1);
+  const todayKey = dayKey(today);
+  const yesterdayKey = dayKey(yesterday);
 
-  const today = empty();
-  const yesterday = empty();
-  let yesterdaySoFar = 0;
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  const overall = { ...empty(), days: 0, first: null as Date | null, best: null as Bucket | null };
-  const byDay = new Map<string, Bucket>();
-  const hourly = new Map<number, HourRow>();
-  const hourRow = (h: number) => {
-    let row = hourly.get(h);
-    if (!row)
-      hourly.set(h, (row = { hour: h, today: 0, yesterday: 0, todayCount: 0, yesterdayCount: 0 }));
-    return row;
+  const earliest = db.getFirstSync<{ at: string | null }>('SELECT MIN(created) AS at FROM sales')!.at;
+  const local = localShift(earliest ? new Date(earliest) : yesterday, now);
+  const days = db.getAllSync<DayRow>(
+    `SELECT date(created, ${local.sql}) AS day, SUM(total) AS total, COUNT(*) AS count,
+       SUM(CASE WHEN method = 'cash' THEN total ELSE 0 END) AS cash
+     FROM sales GROUP BY day ORDER BY day`,
+    ...local.params,
+  );
+  const byDay = new Map(days.map((d) => [d.day, d]));
+  const overall = {
+    ...empty(),
+    days: days.length,
+    first: days.length ? fromKey(days[0].day) : null,
+    best: null as Bucket | null,
   };
+  for (const d of days) {
+    overall.total += d.total;
+    overall.count += d.count;
+    overall.cash += d.cash;
+    overall.debt += d.total - d.cash;
+    if (!overall.best || d.total > overall.best.total)
+      overall.best = { key: d.day, start: fromKey(d.day), total: d.total, count: d.count };
+  }
 
-  for (const sale of sales) {
-    const at = new Date(sale.created);
-    const key = dayKey(at);
-    add(overall, sale);
-    overall.first ??= new Date(at.getFullYear(), at.getMonth(), at.getDate());
-    let day = byDay.get(key);
-    if (!day)
-      byDay.set(
-        key,
-        (day = {
-          key,
-          start: new Date(at.getFullYear(), at.getMonth(), at.getDate()),
-          total: 0,
-          count: 0,
-        }),
-      );
-    day.total += sale.total;
-    day.count += 1;
-    if (key === todayKey) {
-      add(today, sale);
-      const row = hourRow(at.getHours());
-      row.today += sale.total;
-      row.todayCount += 1;
-    } else if (key === yesterdayKey) {
-      add(yesterday, sale);
-      if (at.getHours() * 60 + at.getMinutes() <= nowMinutes) yesterdaySoFar += sale.total;
-      const row = hourRow(at.getHours());
-      row.yesterday += sale.total;
-      row.yesterdayCount += 1;
+  // Yesterday up to this same minute of the day: the fair comparison for a day still in progress.
+  const sameTimeYesterday = new Date(
+    yesterday.getFullYear(),
+    yesterday.getMonth(),
+    yesterday.getDate(),
+    now.getHours(),
+    now.getMinutes() + 1,
+  );
+  const yesterdaySoFar = db.getFirstSync<{ n: number }>(
+    'SELECT COALESCE(SUM(total), 0) AS n FROM sales WHERE created >= ? AND created < ?',
+    yesterday.toISOString(),
+    sameTimeYesterday.toISOString(),
+  )!.n;
+
+  const hourly = new Map<number, HourRow>();
+  for (const h of db.getAllSync<HourSum>(
+    `SELECT date(created, ${local.sql}) AS day,
+       CAST(strftime('%H', created, ${local.sql}) AS INTEGER) AS hour,
+       SUM(total) AS total, COUNT(*) AS count
+     FROM sales WHERE created >= ? GROUP BY day, hour`,
+    ...local.params,
+    ...local.params,
+    yesterday.toISOString(),
+  )) {
+    if (h.day !== todayKey && h.day !== yesterdayKey) continue;
+    const row = hourly.get(h.hour) ?? hourRow(h.hour);
+    hourly.set(h.hour, row);
+    if (h.day === todayKey) {
+      row.today += h.total;
+      row.todayCount += h.count;
+    } else {
+      row.yesterday += h.total;
+      row.yesterdayCount += h.count;
     }
   }
-  overall.days = byDay.size;
-  for (const day of byDay.values())
-    if (!overall.best || day.total > overall.best.total) overall.best = day;
-
   // A continuous hour axis from the shop's earliest to latest busy hour (at least 07–21), so gaps show as gaps.
   const busy = [...hourly.keys()];
-  const from = Math.min(7, ...busy);
-  const to = Math.max(21, ...busy);
   const hours: HourRow[] = [];
-  for (let h = from; h <= to; h++)
-    hours.push(
-      hourly.get(h) ?? { hour: h, today: 0, yesterday: 0, todayCount: 0, yesterdayCount: 0 },
-    );
+  for (let h = Math.min(7, ...busy); h <= Math.max(21, ...busy); h++)
+    hours.push(hourly.get(h) ?? hourRow(h));
 
   // Range buckets: every calendar day in the window, including days with no sales.
-  const start =
-    range === 'all'
-      ? (overall.first ?? new Date(now.getFullYear(), now.getMonth(), now.getDate()))
-      : addDays(now, -(Number(range) - 1));
-  const span =
-    Math.round(
-      (new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - start.getTime()) /
-        864e5,
-    ) + 1;
+  const start = range === 'all' ? (overall.first ?? today) : addDays(now, -(Number(range) - 1));
+  const span = Math.round((today.getTime() - start.getTime()) / 864e5) + 1;
   const unit: 'day' | 'month' = range === 'all' && span > 31 ? 'month' : 'day';
   const buckets: Bucket[] = [];
   if (unit === 'day') {
@@ -141,46 +165,64 @@ export function report(db: Database, range: Range, now = new Date()): Report {
       buckets.push({ key: dayKey(d), start: d, total: hit?.total ?? 0, count: hit?.count ?? 0 });
     }
   } else {
+    const months = new Map<string, Bucket>();
     for (
       let d = new Date(start.getFullYear(), start.getMonth(), 1);
       d <= now;
       d = new Date(d.getFullYear(), d.getMonth() + 1, 1)
-    )
-      buckets.push({ key: monthKey(d), start: d, total: 0, count: 0 });
-    for (const day of byDay.values()) {
-      const b = buckets.find((m) => m.key === monthKey(day.start));
+    ) {
+      const b = { key: monthKey(d), start: d, total: 0, count: 0 };
+      months.set(b.key, b);
+      buckets.push(b);
+    }
+    for (const d of days) {
+      const b = months.get(d.day.slice(0, 7));
       if (b) {
-        b.total += day.total;
-        b.count += day.count;
+        b.total += d.total;
+        b.count += d.count;
       }
     }
   }
   const startKey = dayKey(start);
-  const inRange = (created: string) => dayKey(new Date(created)) >= startKey;
   const scoped = empty();
-  for (const sale of sales) if (inRange(sale.created)) add(scoped, sale);
-
-  const products = new Map<number, TopProduct>();
-  for (const l of lines) {
-    if (!inRange(l.created)) continue;
-    const p = products.get(l.productId) ?? {
-      productId: l.productId,
-      name: l.name,
-      qty: 0,
-      revenue: 0,
-    };
-    p.name = l.name; // latest receipt name wins
-    p.qty += l.qty;
-    p.revenue += l.qty * l.price;
-    products.set(l.productId, p);
+  for (const d of days) {
+    if (d.day < startKey) continue;
+    scoped.total += d.total;
+    scoped.count += d.count;
+    scoped.cash += d.cash;
+    scoped.debt += d.total - d.cash;
   }
-  const top = [...products.values()]
-    .sort((a, b) => b.revenue - a.revenue || b.qty - a.qty)
-    .slice(0, 5);
+
+  // Ranked by revenue, then quantity, then whichever receipt line was written first; named as on its latest receipt.
+  // All time needs no date filter, so no join. Otherwise CROSS JOIN makes SQLite read the few
+  // sales in range first and fetch their lines by key, instead of joining every line ever sold.
+  const scope =
+    range === 'all'
+      ? { from: 'lines l', where: '', params: [] }
+      : {
+          from: 'sales s CROSS JOIN lines l ON l.saleId = s.id',
+          where: 'WHERE s.created >= ?',
+          params: [start.toISOString()],
+        };
+  const top = db
+    .getAllSync<TopProduct>(
+      `WITH ranked AS (
+       SELECT l.productId, SUM(l.qty) AS qty, SUM(l.qty * l.price) AS revenue,
+         MIN(l.rowid) AS firstSale, MAX(l.saleId) AS lastSale
+       FROM ${scope.from} ${scope.where}
+       GROUP BY l.productId
+       ORDER BY revenue DESC, qty DESC, firstSale
+       LIMIT 5)
+     SELECT r.productId, l.name, r.qty, r.revenue
+     FROM ranked r JOIN lines l ON l.saleId = r.lastSale AND l.productId = r.productId
+     ORDER BY r.revenue DESC, r.qty DESC, r.firstSale`,
+      ...scope.params,
+    )
+    .map(({ productId, name, qty, revenue }) => ({ productId, name, qty, revenue }));
 
   return {
-    today,
-    yesterday,
+    today: period(byDay.get(todayKey)),
+    yesterday: period(byDay.get(yesterdayKey)),
     yesterdaySoFar,
     overall,
     hours,
