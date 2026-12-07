@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DatabaseSync } from 'node:sqlite';
+import { connect } from './sqlite.mjs';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,43 +8,21 @@ import {
   cart,
   changeQty,
   checkout,
+  debts,
+  hasSales,
   history,
   initialize,
   lookup,
+  openDebtCount,
   products,
   receipt,
+  saleById,
   saveProduct,
   settle,
   totalCart,
 } from '../src/data/shop.ts';
 import { exportBackup, restoreBackup } from '../src/data/backup.ts';
 
-// Use the production queries with Node's embedded SQLite engine.
-function connect(path = ':memory:') {
-  const conn = new DatabaseSync(path);
-  const db = {
-    execSync: (sql) => conn.exec(sql),
-    runSync(sql, ...v) {
-      const { changes, lastInsertRowid } = conn.prepare(sql).run(...v);
-      return { changes, lastInsertRowId: lastInsertRowid };
-    },
-    getFirstSync: (sql, ...v) => conn.prepare(sql).get(...v) ?? null,
-    getAllSync: (sql, ...v) => conn.prepare(sql).all(...v),
-    withTransactionSync(fn) {
-      conn.exec('BEGIN');
-      try {
-        fn();
-        conn.exec('COMMIT');
-      } catch (e) {
-        conn.exec('ROLLBACK');
-        throw e;
-      }
-    },
-    close: () => conn.close(),
-  };
-  initialize(db);
-  return db;
-}
 const draft = { name: 'Mi goreng', category: 'Sembako', price: 3500, barcode: '8991234567897' };
 const add = (db, extra = {}) => saveProduct(db, { ...draft, ...extra });
 
@@ -111,6 +89,28 @@ test('debt requires a customer and repayment never creates another sale', () => 
   assert.equal(history(db).length, 1);
 });
 
+test('targeted sales queries agree with the full history', () => {
+  const db = connect(),
+    id = add(db);
+  assert.equal(hasSales(db), false);
+  assert.equal(saleById(db, 1), null);
+  const sell = (method) => (changeQty(db, id, 1), checkout(db, method, 'Bu Rina'));
+  const cash = sell('cash');
+  const open = sell('debt');
+  const paid = sell('debt');
+  settle(db, paid);
+  assert.equal(hasSales(db), true);
+  assert.deepEqual(saleById(db, open), history(db).find((s) => s.id === open));
+  // Utang lists only debt sales, newest first, and the badge counts the unpaid ones.
+  assert.deepEqual(
+    debts(db).map((s) => s.id),
+    [paid, open],
+  );
+  assert.deepEqual(debts(db), history(db).filter((s) => s.method === 'debt'));
+  assert.equal(openDebtCount(db), 1);
+  assert.ok(!debts(db).some((s) => s.id === cash));
+});
+
 test('persist catalog and unfinished cart across close/reopen; preserve newer schema', () => {
   const dir = mkdtempSync(join(tmpdir(), 'toko-test-'));
   try {
@@ -155,6 +155,14 @@ test('malformed or inconsistent backup rolls back all inserted rows', () => {
   assert.equal(history(fresh).length, 0);
   assert.throws(() => restoreBackup(fresh, '{}'));
   assert.throws(() => restoreBackup(fresh, 'broken'));
+  // Times must be in the exact UTC form the app writes: reports compare them as text.
+  for (const created of ['2026-12-04 10:00', '2026-12-04T17:00:00+07:00', 'Dec 4 2026']) {
+    const edited = JSON.parse(exportBackup(db));
+    edited.sales[0].created = created;
+    assert.throws(() => restoreBackup(fresh, JSON.stringify(edited)), /tidak valid/);
+  }
+  restoreBackup(fresh, exportBackup(db));
+  assert.equal(history(fresh).length, 1);
 });
 
 const image =
