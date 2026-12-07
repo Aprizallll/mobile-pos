@@ -28,7 +28,9 @@ export function exportBackup(db: Database): string {
   });
 }
 const validId = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
-const validDate = (s: unknown) => typeof s === 'string' && Number.isFinite(Date.parse(s));
+// Exactly the UTC form the app writes (toISOString), so stored times sort and compare as text.
+const validDate = (s: unknown) =>
+  typeof s === 'string' && Number.isFinite(Date.parse(s)) && new Date(s).toISOString() === s;
 const validName = (s: unknown) => typeof s === 'string' && s.trim().length > 0 && s.length <= 80;
 export function restoreBackup(db: Database, json: string) {
   const invalid = () => Error('Isi file cadangan tidak valid.');

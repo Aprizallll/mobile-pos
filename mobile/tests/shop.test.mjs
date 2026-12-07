@@ -155,6 +155,14 @@ test('malformed or inconsistent backup rolls back all inserted rows', () => {
   assert.equal(history(fresh).length, 0);
   assert.throws(() => restoreBackup(fresh, '{}'));
   assert.throws(() => restoreBackup(fresh, 'broken'));
+  // Times must be in the exact UTC form the app writes: reports compare them as text.
+  for (const created of ['2026-12-04 10:00', '2026-12-04T17:00:00+07:00', 'Dec 4 2026']) {
+    const edited = JSON.parse(exportBackup(db));
+    edited.sales[0].created = created;
+    assert.throws(() => restoreBackup(fresh, JSON.stringify(edited)), /tidak valid/);
+  }
+  restoreBackup(fresh, exportBackup(db));
+  assert.equal(history(fresh).length, 1);
 });
 
 const image =
